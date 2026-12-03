@@ -10,10 +10,10 @@
     state: stopped
   failed_when: false
 
-# - name: reset failed k3s initializations
-#   command: systemctl reset-failed k3s-init
-#   failed_when: false
-#   changed_when: false
+- name: reset failed k3s initializations
+  command: systemctl reset-failed k3s-init
+  failed_when: false
+  changed_when: false
 
 - name: Initialize cluster
   command:
@@ -31,23 +31,23 @@
 - debug:
     var: command_output.stdout_lines
 
-# - name: Validate
-#   when: not ansible_check_mode
-#   block:
-#     - name: Validate nodes
-#       command:
-#         cmd: k3s kubectl get nodes -l "node-role.kubernetes.io/master=true" -o=jsonpath="{.items[*].metadata.name}"
-#       register: nodes
-#       until: nodes.rc == 0 and (nodes.stdout.split() | length) == (groups[control_plane_group | default('control_plane')] | length)
-#       retries: 20
-#       delay: 10
-#       changed_when: false
-#   always:
-#     - name: Kill initialization service
-#       systemd:
-#         name: k3s-init
-#         state: stopped
-#       failed_when: false
+- name: Validate
+  when: not ansible_check_mode
+  block:
+    - name: Validate nodes
+      command:
+        cmd: k3s kubectl get nodes -l "node-role.kubernetes.io/master=true" -o=jsonpath="{.items[*].metadata.name}"
+      register: nodes
+      until: nodes.rc == 0 and (nodes.stdout.split() | length) == (groups[control_plane_group | default('control_plane')] | length)
+      retries: 20
+      delay: 10
+      changed_when: false
+  always:
+    - name: Kill initialization service
+      systemd:
+        name: k3s-init
+        state: stopped
+      failed_when: false
 
 - name: Copy k3s.service.j2 file
   register: k3s_service
